@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactieve Data-Anonimisatie Demo</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --primary: #4455ee;
+      --accent: #0abfbc;
+      --danger: #ff6b6b;
+      --text: #1f2d3d;
+      --muted: #6c7a89;
+      --border: rgba(68, 85, 238, 0.12);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    h1, h2, h3 {
+      margin: 0 0 0.75rem 0;
+    }
+
+    p {
+      margin: 0 0 1rem 0;
+      line-height: 1.5;
+    }
+
+    button {
+      font: inherit;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 0.65rem 1.25rem;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      box-shadow: 0 10px 20px rgba(68, 85, 238, 0.18);
+    }
+
+    button:hover,
+    button:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 16px 30px rgba(68, 85, 238, 0.28);
+      outline: none;
+    }
+
+    button.secondary {
+      background: #e9ecff;
+      color: var(--primary);
+      box-shadow: none;
+    }
+
+    button.danger {
+      background: var(--danger);
+      box-shadow: 0 10px 20px rgba(255, 107, 107, 0.25);
+    }
+
+    .app-wrapper {
+      width: min(1100px, 94vw);
+      padding: 2.5rem 0 4rem;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: clamp(1.5rem, 3vw, 2.25rem);
+      box-shadow: 0 15px 40px rgba(20, 20, 90, 0.08);
+      margin-bottom: 1.75rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: auto -30% -30% auto;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle at top left, rgba(68, 85, 238, 0.25), transparent 70%);
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .card > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    form {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.8rem 1rem;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.9rem;
+      gap: 0.35rem;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    input[type="tel"] {
+      padding: 0.65rem 0.75rem;
+      border-radius: 12px;
+      border: 1px solid rgba(31, 45, 61, 0.12);
+      font-size: 0.95rem;
+      background: rgba(255, 255, 255, 0.9);
+      transition: border 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input:focus-visible {
+      outline: 2px solid rgba(68, 85, 238, 0.35);
+      border-color: rgba(68, 85, 238, 0.35);
+      box-shadow: 0 0 0 4px rgba(68, 85, 238, 0.15);
+    }
+
+    .record-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .record-item {
+      background: rgba(68, 85, 238, 0.06);
+      border-radius: 14px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .record-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.6rem;
+      border-bottom: 1px solid rgba(31, 45, 61, 0.08);
+      vertical-align: top;
+    }
+
+    th {
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(68, 85, 238, 0.06);
+    }
+
+    .grid-two {
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    @media (min-width: 860px) {
+      .grid-two {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .controls {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .control-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border);
+      padding: 1rem 1.25rem;
+      border-radius: var(--radius);
+      display: grid;
+      gap: 0.65rem;
+      position: relative;
+    }
+
+    .control-card h3 {
+      font-size: 1rem;
+    }
+
+    .slider-group {
+      display: grid;
+      gap: 0.35rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .toggle-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .toggle-group button.secondary,
+    .toggle-group button {
+      padding: 0.5rem 0.9rem;
+      font-size: 0.85rem;
+      box-shadow: none;
+    }
+
+    .scores {
+      display: grid;
+      gap: 1rem;
+      margin: 1rem 0 0;
+    }
+
+    .score-bar {
+      background: rgba(68, 85, 238, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+      height: 12px;
+    }
+
+    .score-bar span {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.4s ease;
+    }
+
+    .score-card {
+      background: rgba(68, 85, 238, 0.06);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      display: grid;
+      gap: 0.4rem;
+    }
+
+    .score-card strong {
+      font-size: 1.5rem;
+    }
+
+    .round-status {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.5rem;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 1rem;
+    }
+
+    .round-status > div {
+      display: grid;
+      gap: 0.3rem;
+    }
+
+    .round-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .level-up {
+      animation: pop 0.6s ease;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.04); }
+      70% { transform: scale(0.98); }
+      100% { transform: scale(1); }
+    }
+
+    .empty-state {
+      padding: 1rem;
+      border-radius: 14px;
+      background: rgba(31, 45, 61, 0.06);
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .tips {
+      margin-top: 0.75rem;
+      color: var(--danger);
+      font-size: 0.9rem;
+    }
+
+    .final-summary {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(68, 85, 238, 0.14);
+      color: var(--primary);
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+    }
+
+    .how-it-works {
+      background: rgba(68, 85, 238, 0.08);
+      border-radius: var(--radius);
+      padding: 1.5rem 1.75rem;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .how-it-works ul {
+      padding-left: 1.2rem;
+      margin: 0.75rem 0 0;
+      display: grid;
+      gap: 0.4rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 1.25rem;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="app-wrapper">
+    <section id="screen-start" class="card">
+      <h1>Workshop Data-Anonimisatie</h1>
+      <p>Ontdek stap voor stap hoe je gevoelige persoonsgegevens kunt beschermen zónder de data onbruikbaar te maken. Voeg je eigen oefengegevens toe en experimenteer met verschillende anonimisatie-technieken.</p>
+      <button id="startButton" aria-label="Start de demonstratie">Start</button>
+    </section>
+
+    <section id="screen-entry" class="card hidden" aria-live="polite">
+      <h2>Stap 1 · Voeg oefenrecords toe</h2>
+      <p>Vul 5 tot 10 records met fictieve data in. Alles gebeurt lokaal in je browser — bij een refresh is de set leeg.<!-- assert: er is géén enkele file upload of drag-and-drop; alleen handmatig invoeren werkt. --></p>
+      <form id="entryForm">
+        <div class="form-grid">
+          <label>Naam
+            <input type="text" id="field-name" placeholder="Bijv. Noor de Vries" required />
+          </label>
+          <label>Leeftijd
+            <input type="number" id="field-age" placeholder="29" min="0" max="110" required />
+          </label>
+          <label>Woonplaats
+            <input type="text" id="field-city" placeholder="Utrecht" required />
+          </label>
+          <label>Postcode
+            <input type="text" id="field-postcode" placeholder="1234AB" pattern="[0-9]{4}[A-Za-z]{2}" required />
+          </label>
+          <label>Inkomen (€)
+            <input type="number" id="field-income" placeholder="42000" min="0" required />
+          </label>
+          <label>Email
+            <input type="email" id="field-email" placeholder="naam@example.com" required />
+          </label>
+          <label>Telefoon
+            <input type="tel" id="field-phone" placeholder="0612345678" required />
+          </label>
+        </div>
+        <div class="toolbar">
+          <button type="button" id="addRecord" aria-label="Record toevoegen">Record toevoegen</button>
+          <button type="button" id="removeRecord" class="secondary" aria-label="Laatste record verwijderen">Record verwijderen</button>
+          <button type="button" id="continueToPlay" class="secondary" aria-label="Ga door naar anonimiseren">Doorgaan</button>
+        </div>
+      </form>
+      <div id="recordContainer" class="record-section">
+        <h3>Huidige invoer</h3>
+        <ul id="recordList" class="record-list"></ul>
+        <p id="recordEmpty" class="empty-state">Nog geen records. Voeg er minimaal vijf toe om verder te kunnen.<!-- assert: ik kan records toevoegen/verwijderen vóór ik ga anonimiseren. --></p>
+      </div>
+      <p id="entryMessage" class="tips" role="status"></p>
+    </section>
+
+    <section id="screen-play" class="card hidden" aria-live="polite">
+      <header>
+        <span class="badge" id="roundBadge">Ronde 1</span>
+        <h2>Stap 2 · Speel met anonimisatie</h2>
+        <p>Pas de controles aan en zie direct wat er met de data gebeurt.<!-- assert: scores updaten realtime bij iedere wijziging. --></p>
+      </header>
+      <div class="round-status" id="roundStatus">
+        <div>
+          <span class="round-label">Huidige ronde</span>
+          <strong id="currentRoundLabel">Ronde 1</strong>
+        </div>
+        <div>
+          <span class="round-label">Doel</span>
+          <span id="roundGoal">Anonimiteit ≥ 60%, Bruikbaarheid ≥ 70%</span>
+        </div>
+        <div>
+          <span class="round-label">Jouw score</span>
+          <span id="roundScore">Anonimiteit 0% · Bruikbaarheid 100%</span>
+        </div>
+      </div>
+
+      <div class="grid-two">
+        <div>
+          <h3>Brondata</h3>
+          <div id="sourceTableContainer"></div>
+        </div>
+        <div>
+          <h3>Geanonimiseerde data</h3>
+          <div id="anonTableContainer"></div>
+        </div>
+      </div>
+
+      <div class="controls" aria-label="Anonimisatie instellingen">
+        <div class="control-card" title="Naam verwijderen zorgt voor directe anonimisering, maar vermindert bruikbaarheid een beetje.">
+          <h3>Identiteit</h3>
+          <div class="toggle-group">
+            <label class="toggle" for="toggleRemoveName">
+              <input type="checkbox" id="toggleRemoveName" aria-label="Verwijder naam" />
+              <span>Verwijder naam</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="control-card" title="Leeftijd groeperen maakt het moeilijker om iemand te herkennen.">
+          <h3>Leeftijd</h3>
+          <div class="slider-group">
+            <label for="ageRange">Veralgemeen leeftijd</label>
+            <input type="range" id="ageRange" min="0" max="4" value="0" step="1" aria-label="Veralgemeen leeftijd" />
+            <span id="ageRangeLabel">Exacte leeftijd</span>
+          </div>
+        </div>
+
+        <div class="control-card" title="Postcode maskeren verbergt de exacte locatie, kies licht of zwaar masker.">
+          <h3>Locatie</h3>
+          <div class="toggle-group">
+            <button type="button" id="postcodeButton" class="secondary" aria-label="Masker postcode">Masker postcode: uit</button>
+          </div>
+        </div>
+
+        <div class="control-card" title="Noisify inkomen voegt gecontroleerde ruis toe om exacte bedragen te verbergen.">
+          <h3>Inkomen</h3>
+          <div class="toggle-group">
+            <button type="button" id="incomeButton" class="secondary" aria-label="Voeg ruis toe aan inkomen">Noisify inkomen: 0%</button>
+          </div>
+        </div>
+
+        <div class="control-card" title="Hash e-mail en telefoon om directe contactgegevens te verbergen.">
+          <h3>Contactgegevens</h3>
+          <div class="toggle-group">
+            <label class="toggle" for="toggleHashContact">
+              <input type="checkbox" id="toggleHashContact" aria-label="Hash e-mail en telefoon" />
+              <span>Hash email & telefoon</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="scores">
+        <div class="score-card" id="anonScoreCard">
+          <span class="round-label">Anonimiseringsscore</span>
+          <strong id="anonScoreValue">0%</strong>
+          <div class="score-bar"><span id="anonScoreBar" style="width:0%"></span></div>
+        </div>
+        <div class="score-card" id="utilityScoreCard">
+          <span class="round-label">Bruikbaarheidsscore</span>
+          <strong id="utilityScoreValue">100%</strong>
+          <div class="score-bar"><span id="utilityScoreBar" style="width:100%"></span></div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button type="button" id="validateButton" aria-label="Valideer ronde">Valideer ronde</button>
+        <button type="button" id="resetRound" class="secondary" aria-label="Reset ronde instellingen">Reset ronde</button>
+        <button type="button" id="resetDemo" class="secondary" aria-label="Reset volledige demonstratie">Reset demo</button>
+      </div>
+      <p id="validationMessage" class="tips" role="status"></p>
+    </section>
+
+    <section id="screen-final" class="card hidden">
+      <h2>Gefeliciteerd! Je hebt alle rondes voltooid.</h2>
+      <div class="final-summary" id="finalSummary"></div>
+      <div class="toolbar">
+        <button type="button" id="playAgain" aria-label="Speel opnieuw">Opnieuw spelen</button>
+        <button type="button" id="goToStart" class="secondary" aria-label="Ga terug naar start">Naar start</button>
+      </div>
+    </section>
+
+    <section class="how-it-works">
+      <h3>How it works</h3>
+      <ul>
+        <li>Typ zelf de data in — er zijn geen uploads of externe bronnen nodig.</li>
+        <li>Pas per attribuut de anonimisatie aan en bekijk real-time het effect.<!-- assert: scores updaten realtime bij iedere wijziging. --></li>
+        <li>Gebruik de rondedoelen als leidraad om de trade-off privacy vs. bruikbaarheid te ervaren.<!-- assert: “valideer ronde” blokkeert doorstroom als doel niet gehaald is, met duidelijke tips. --></li>
+        <li>Alles draait volledig offline in één bestand.<!-- assert: het is in ÉÉN bestand te openen in een willekeurige browser en werkt volledig offline. --></li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const screens = {
+      start: document.getElementById('screen-start'),
+      entry: document.getElementById('screen-entry'),
+      play: document.getElementById('screen-play'),
+      final: document.getElementById('screen-final')
+    };
+
+    const recordListEl = document.getElementById('recordList');
+    const recordEmptyEl = document.getElementById('recordEmpty');
+    const sourceTableContainer = document.getElementById('sourceTableContainer');
+    const anonTableContainer = document.getElementById('anonTableContainer');
+    const validationMessage = document.getElementById('validationMessage');
+    const entryMessage = document.getElementById('entryMessage');
+
+    const roundBadge = document.getElementById('roundBadge');
+    const currentRoundLabel = document.getElementById('currentRoundLabel');
+    const roundGoal = document.getElementById('roundGoal');
+    const roundScore = document.getElementById('roundScore');
+
+    const anonScoreValue = document.getElementById('anonScoreValue');
+    const anonScoreBar = document.getElementById('anonScoreBar');
+    const utilityScoreValue = document.getElementById('utilityScoreValue');
+    const utilityScoreBar = document.getElementById('utilityScoreBar');
+
+    const finalSummary = document.getElementById('finalSummary');
+
+    const rounds = [
+      { title: 'Ronde 1', goalText: 'Anonimiteit ≥ 60%, Bruikbaarheid ≥ 70%', target: { anonymity: 60, utility: 70 } },
+      { title: 'Ronde 2', goalText: 'Anonimiteit ≥ 80%, Bruikbaarheid ≥ 50%', target: { anonymity: 80, utility: 50 } },
+      { title: 'Ronde 3', goalText: 'Anonimiteit ≥ 95%', target: { anonymity: 95, utility: 0 } }
+    ];
+
+    let records = [];
+    let anonymisedRounds = [];
+    let currentRound = 0;
+
+    const defaultSettings = () => ({
+      removeName: false,
+      ageLevel: 0,
+      postcodeLevel: 0,
+      incomeNoiseLevel: 0,
+      hashContact: false
+    });
+
+    let settings = defaultSettings();
+
+    const startButton = document.getElementById('startButton');
+    const addRecordBtn = document.getElementById('addRecord');
+    const removeRecordBtn = document.getElementById('removeRecord');
+    const continueBtn = document.getElementById('continueToPlay');
+    const toggleRemoveName = document.getElementById('toggleRemoveName');
+    const ageRange = document.getElementById('ageRange');
+    const ageRangeLabel = document.getElementById('ageRangeLabel');
+    const postcodeButton = document.getElementById('postcodeButton');
+    const incomeButton = document.getElementById('incomeButton');
+    const toggleHashContact = document.getElementById('toggleHashContact');
+    const validateButton = document.getElementById('validateButton');
+    const resetRoundBtn = document.getElementById('resetRound');
+    const resetDemoBtn = document.getElementById('resetDemo');
+    const playAgainBtn = document.getElementById('playAgain');
+    const goToStartBtn = document.getElementById('goToStart');
+
+    function showScreen(name) {
+      Object.values(screens).forEach(section => section.classList.add('hidden'));
+      screens[name].classList.remove('hidden');
+    }
+
+    function resetFormFields() {
+      document.getElementById('field-name').value = '';
+      document.getElementById('field-age').value = '';
+      document.getElementById('field-city').value = '';
+      document.getElementById('field-postcode').value = '';
+      document.getElementById('field-income').value = '';
+      document.getElementById('field-email').value = '';
+      document.getElementById('field-phone').value = '';
+    }
+
+    function renderRecordList() {
+      recordListEl.innerHTML = '';
+      if (!records.length) {
+        recordEmptyEl.classList.remove('hidden');
+        return;
+      }
+      recordEmptyEl.classList.add('hidden');
+      records.forEach((record, index) => {
+        const li = document.createElement('li');
+        li.className = 'record-item';
+        li.innerHTML = `<div>${record.name} · ${record.age} · ${record.city} · ${record.postcode}</div>`;
+        const actions = document.createElement('div');
+        actions.className = 'record-actions';
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'secondary';
+        removeButton.textContent = 'Verwijder';
+        removeButton.setAttribute('aria-label', `Verwijder record ${record.name}`);
+        removeButton.addEventListener('click', () => {
+          records.splice(index, 1);
+          renderRecordList();
+          entryMessage.style.color = 'var(--danger)';
+          entryMessage.textContent = 'Record verwijderd.';
+          if (!records.length) {
+            entryMessage.textContent = '';
+          }
+        });
+        actions.appendChild(removeButton);
+        li.appendChild(actions);
+        recordListEl.appendChild(li);
+      });
+    }
+
+    function renderTables() {
+      if (!records.length) {
+        sourceTableContainer.innerHTML = '<p class="empty-state">Geen brondata gevonden.</p>';
+        anonTableContainer.innerHTML = '<p class="empty-state">Geen geanonimiseerde data beschikbaar.</p>';
+        return;
+      }
+      const anonymised = applyTransformations(records, settings);
+      sourceTableContainer.innerHTML = createTable(records);
+      anonTableContainer.innerHTML = createTable(anonymised);
+    }
+
+    function createTable(data) {
+      const headers = ['Naam', 'Leeftijd', 'Woonplaats', 'Postcode', 'Inkomen', 'Email', 'Telefoon'];
+      const rows = data.map(item => `
+        <tr>
+          <td>${item.name}</td>
+          <td>${item.age}</td>
+          <td>${item.city}</td>
+          <td>${item.postcode}</td>
+          <td>${item.income}</td>
+          <td>${item.email}</td>
+          <td>${item.phone}</td>
+        </tr>
+      `).join('');
+      return `
+        <table>
+          <thead>
+            <tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function applyTransformations(data, options) {
+      return data.map(record => {
+        const transformed = { ...record };
+        if (options.removeName) {
+          transformed.name = '—';
+        }
+        transformed.age = generaliseAge(record.age, options.ageLevel);
+        transformed.postcode = maskPostcode(record.postcode, options.postcodeLevel);
+        transformed.income = noisifyIncome(record.income, options.incomeNoiseLevel);
+        if (options.hashContact) {
+          transformed.email = hashValue(record.email);
+          transformed.phone = hashValue(record.phone);
+        }
+        return transformed;
+      });
+    }
+
+    function generaliseAge(age, level) {
+      const numericAge = Number(age);
+      if (Number.isNaN(numericAge)) return age;
+      if (level === 0) {
+        return numericAge;
+      }
+      if (level === 1) {
+        if (numericAge < 18) return '≤17';
+        if (numericAge <= 25) return '18–25';
+        if (numericAge <= 40) return '26–40';
+        if (numericAge <= 65) return '41–65';
+        return '65+';
+      }
+      if (level === 2) {
+        if (numericAge <= 40) return '≤40';
+        if (numericAge <= 65) return '41–65';
+        return '65+';
+      }
+      if (level === 3) {
+        if (numericAge <= 65) return '≤65';
+        return '65+';
+      }
+      return '65+';
+    }
+
+    function maskPostcode(postcode, level) {
+      if (!postcode) return '';
+      if (level === 0) return postcode;
+      if (level === 1) {
+        return postcode.slice(0, 4) + '**';
+      }
+      return postcode.slice(0, 2) + '****';
+    }
+
+    function noisifyIncome(income, level) {
+      const numeric = Number(income);
+      if (!numeric || level === 0) return numeric.toLocaleString('nl-NL');
+      const percentages = [0, 0.05, 0.1, 0.2];
+      const pct = percentages[level];
+      const noisy = gaussianNoise(numeric, pct * numeric);
+      return Math.max(0, Math.round(noisy)).toLocaleString('nl-NL');
+    }
+
+    function gaussianNoise(mean, stdDev) {
+      if (stdDev === 0) return mean;
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      const mag = Math.sqrt(-2.0 * Math.log(u));
+      const z0 = mag * Math.cos(2.0 * Math.PI * v);
+      return mean + z0 * stdDev;
+    }
+
+    function hashValue(value) {
+      const hash = Array.from(value).reduce((acc, char) => {
+        return (acc * 31 + char.charCodeAt(0)) % 1_000_000;
+      }, 7);
+      return `hash-${String(hash).padStart(6, '0')}`;
+    }
+
+    function updateScores() {
+      const scores = calculateScores(settings);
+      const anonymity = Math.min(100, Math.round(scores.anonymity));
+      const utility = Math.max(0, Math.round(scores.utility));
+      anonScoreValue.textContent = `${anonymity}%`;
+      anonScoreBar.style.width = `${anonymity}%`;
+      utilityScoreValue.textContent = `${utility}%`;
+      utilityScoreBar.style.width = `${utility}%`;
+      roundScore.textContent = `Anonimiteit ${anonymity}% · Bruikbaarheid ${utility}%`;
+      return { anonymity, utility };
+    }
+
+    function calculateScores(options) {
+      let anonymity = 0;
+      let utility = 100;
+
+      if (options.removeName) {
+        anonymity += 18;
+        utility -= 5;
+      }
+
+      const ageAnonScores = [0, 6, 10, 14, 16];
+      const ageUtilityLoss = [0, 6, 10, 14, 16];
+      anonymity += ageAnonScores[options.ageLevel];
+      utility -= ageUtilityLoss[options.ageLevel];
+
+      if (options.postcodeLevel === 1) {
+        anonymity += 8;
+        utility -= 6;
+      } else if (options.postcodeLevel === 2) {
+        anonymity += 12;
+        utility -= 10;
+      }
+
+      const incomeAnonScores = [0, 6, 10, 14];
+      const incomeUtilityLoss = [0, 4, 7, 12];
+      anonymity += incomeAnonScores[options.incomeNoiseLevel];
+      utility -= incomeUtilityLoss[options.incomeNoiseLevel];
+
+      if (options.hashContact) {
+        anonymity += 20;
+        utility -= 6;
+      }
+
+      return {
+        anonymity: Math.min(anonymity, 100),
+        utility: Math.max(utility, 0)
+      };
+    }
+
+    function updateRoundUI() {
+      const round = rounds[currentRound];
+      roundBadge.textContent = round.title;
+      currentRoundLabel.textContent = round.title;
+      roundGoal.textContent = round.goalText;
+    }
+
+    function setAgeLabel(level) {
+      const labels = [
+        'Exacte leeftijd',
+        'Groepen: ≤17 / 18–25 / 26–40 / 41–65 / 65+',
+        'Groepen: ≤40 / 41–65 / 65+',
+        'Groepen: ≤65 / 65+',
+        'Alles als 65+'
+      ];
+      ageRangeLabel.textContent = labels[level];
+    }
+
+    function cyclePostcode() {
+      settings.postcodeLevel = (settings.postcodeLevel + 1) % 3;
+      const labels = ['Masker postcode: uit', 'Masker postcode: licht', 'Masker postcode: zwaar'];
+      postcodeButton.textContent = labels[settings.postcodeLevel];
+      postcodeButton.setAttribute('title', settings.postcodeLevel === 0 ? 'Geen masker — hoogste bruikbaarheid.' : settings.postcodeLevel === 1 ? 'Licht masker verbergt letters.' : 'Zwaar masker verbergt bijna alles.');
+      postcodeButton.setAttribute('aria-pressed', settings.postcodeLevel > 0);
+    }
+
+    function cycleIncome() {
+      settings.incomeNoiseLevel = (settings.incomeNoiseLevel + 1) % 4;
+      const labels = ['Noisify inkomen: 0%', 'Noisify inkomen: ±5%', 'Noisify inkomen: ±10%', 'Noisify inkomen: ±20%'];
+      incomeButton.textContent = labels[settings.incomeNoiseLevel];
+      incomeButton.setAttribute('title', settings.incomeNoiseLevel === 0 ? 'Geen ruis — exacte bedragen blijven.' : 'Hoe meer ruis, hoe beter de privacy maar hoe lager de bruikbaarheid.');
+      incomeButton.setAttribute('aria-pressed', settings.incomeNoiseLevel > 0);
+    }
+
+    function validateRound() {
+      const round = rounds[currentRound];
+      const { anonymity, utility } = updateScores();
+      const achieved = anonymity >= round.target.anonymity && utility >= round.target.utility;
+      if (achieved) {
+        validationMessage.style.color = '#16a34a';
+        validationMessage.textContent = 'Goed gedaan! Je hebt de doelen gehaald. 🎉';
+        anonymisedRounds[currentRound] = {
+          round: round.title,
+          scores: { anonymity, utility },
+          settings: { ...settings }
+        };
+        levelUpAnimation();
+        if (currentRound === rounds.length - 1) {
+          setTimeout(showFinalScreen, 650);
+        } else {
+          currentRound += 1;
+          setTimeout(() => {
+            updateRoundUI();
+            validationMessage.textContent = '';
+            updateScores();
+          }, 650);
+        }
+      } else {
+        validationMessage.style.color = 'var(--danger)';
+        validationMessage.textContent = buildTips(round.target, { anonymity, utility });
+      }
+    }
+
+    function levelUpAnimation() {
+      const cards = [document.getElementById('anonScoreCard'), document.getElementById('utilityScoreCard')];
+      cards.forEach(card => {
+        card.classList.remove('level-up');
+        void card.offsetWidth;
+        card.classList.add('level-up');
+      });
+    }
+
+    function buildTips(target, score) {
+      const tips = [];
+      if (score.anonymity < target.anonymity) {
+        tips.push('Tip: verhoog je anonimiteit door namen te verwijderen, een zwaarder postcode masker te kiezen of meer ruis toe te voegen.');
+      }
+      if (score.utility < target.utility) {
+        tips.push('Tip: behoud bruikbaarheid door minder te veralgemenen of een lichtere ruis/ masker te gebruiken.');
+      }
+      return tips.join(' ');
+    }
+
+    function showFinalScreen() {
+      showScreen('final');
+      finalSummary.innerHTML = anonymisedRounds.map(round => {
+        const { anonymity, utility } = round.scores;
+        return `
+          <div class="card" style="margin:0">
+            <h3>${round.round}</h3>
+            <p>Anonimiteit: <strong>${anonymity}%</strong> · Bruikbaarheid: <strong>${utility}%</strong></p>
+            <p>Acties: ${summariseSettings(round.settings)}</p>
+          </div>
+        `;
+      }).join('') + `
+        <article class="card" style="margin:0">
+          <h3>Wat heb je geleerd?</h3>
+          <p>Privacy verhogen betekent vaak details loslaten. Door slim te combineren kun je voldoende anonimiteit halen zónder alles waardeloos te maken. Experimenteer met de sliders en toggles om de sweet spot te vinden.</p>
+        </article>
+      `;
+    }
+
+    function summariseSettings(opts) {
+      const parts = [];
+      parts.push(opts.removeName ? 'naam verwijderd' : 'naam behouden');
+      const ageLabels = ['exact', '≤17/18–25/26–40/41–65/65+', '≤40/41–65/65+', '≤65/65+', '65+'];
+      parts.push(`leeftijd → ${ageLabels[opts.ageLevel]}`);
+      const postcodeLabels = ['geen masker', 'licht masker', 'zwaar masker'];
+      parts.push(postcodeLabels[opts.postcodeLevel]);
+      const incomeLabels = ['geen ruis', '±5% ruis', '±10% ruis', '±20% ruis'];
+      parts.push(incomeLabels[opts.incomeNoiseLevel]);
+      parts.push(opts.hashContact ? 'contact gehasht' : 'contact zichtbaar');
+      return parts.join(', ');
+    }
+
+    function resetRoundState() {
+      settings = defaultSettings();
+      toggleRemoveName.checked = false;
+      toggleHashContact.checked = false;
+      ageRange.value = 0;
+      setAgeLabel(0);
+      settings.ageLevel = 0;
+      settings.postcodeLevel = 0;
+      settings.incomeNoiseLevel = 0;
+      cycleButtonsReset();
+      renderTables();
+      updateScores();
+      validationMessage.textContent = '';
+    }
+
+    function cycleButtonsReset() {
+      postcodeButton.textContent = 'Masker postcode: uit';
+      postcodeButton.setAttribute('title', 'Geen masker — hoogste bruikbaarheid.');
+      postcodeButton.setAttribute('aria-pressed', 'false');
+      incomeButton.textContent = 'Noisify inkomen: 0%';
+      incomeButton.setAttribute('title', 'Geen ruis — exacte bedragen blijven.');
+      incomeButton.setAttribute('aria-pressed', 'false');
+    }
+
+    function resetDemoState() {
+      records = [];
+      anonymisedRounds = [];
+      currentRound = 0;
+      settings = defaultSettings();
+      renderRecordList();
+      showScreen('entry');
+      updateRoundUI();
+      resetRoundState();
+      entryMessage.textContent = '';
+    }
+
+    startButton.addEventListener('click', () => {
+      showScreen('entry');
+      document.getElementById('field-name').focus();
+      entryMessage.textContent = '';
+    });
+
+    addRecordBtn.addEventListener('click', () => {
+      if (records.length >= 10) {
+        entryMessage.style.color = 'var(--danger)';
+        entryMessage.textContent = 'Je kunt maximaal 10 records toevoegen.';
+        return;
+      }
+      const record = {
+        name: document.getElementById('field-name').value.trim(),
+        age: document.getElementById('field-age').value.trim(),
+        city: document.getElementById('field-city').value.trim(),
+        postcode: document.getElementById('field-postcode').value.trim().toUpperCase(),
+        income: document.getElementById('field-income').value.trim(),
+        email: document.getElementById('field-email').value.trim(),
+        phone: document.getElementById('field-phone').value.trim()
+      };
+      if (Object.values(record).some(val => !val)) {
+        entryMessage.style.color = 'var(--danger)';
+        entryMessage.textContent = 'Vul alle velden in voordat je een record toevoegt.';
+        return;
+      }
+      records.push(record);
+      renderRecordList();
+      resetFormFields();
+      entryMessage.style.color = '#16a34a';
+      entryMessage.textContent = 'Record toegevoegd!';
+    });
+
+    removeRecordBtn.addEventListener('click', () => {
+      records.pop();
+      renderRecordList();
+      if (!records.length) {
+        entryMessage.textContent = '';
+      } else {
+        entryMessage.style.color = 'var(--danger)';
+        entryMessage.textContent = 'Laatste record verwijderd.';
+      }
+    });
+
+    continueBtn.addEventListener('click', () => {
+      if (records.length < 5) {
+        entryMessage.style.color = 'var(--danger)';
+        entryMessage.textContent = 'Je hebt minimaal 5 records nodig om te starten.';
+        return;
+      }
+      if (records.length > 10) {
+        entryMessage.style.color = 'var(--danger)';
+        entryMessage.textContent = 'Maximaal 10 records toegestaan.';
+        return;
+      }
+      entryMessage.textContent = '';
+      currentRound = 0;
+      anonymisedRounds = [];
+      settings = defaultSettings();
+      showScreen('play');
+      updateRoundUI();
+      resetRoundState();
+      renderTables();
+      updateScores();
+    });
+
+    toggleRemoveName.addEventListener('change', () => {
+      settings.removeName = toggleRemoveName.checked;
+      renderTables();
+      updateScores();
+    });
+
+    ageRange.addEventListener('input', () => {
+      const level = Number(ageRange.value);
+      settings.ageLevel = level;
+      setAgeLabel(level);
+      renderTables();
+      updateScores();
+    });
+
+    postcodeButton.addEventListener('click', () => {
+      cyclePostcode();
+      renderTables();
+      updateScores();
+    });
+
+    incomeButton.addEventListener('click', () => {
+      cycleIncome();
+      renderTables();
+      updateScores();
+    });
+
+    toggleHashContact.addEventListener('change', () => {
+      settings.hashContact = toggleHashContact.checked;
+      renderTables();
+      updateScores();
+    });
+
+    validateButton.addEventListener('click', () => {
+      validateRound();
+    });
+
+    resetRoundBtn.addEventListener('click', () => {
+      resetRoundState();
+    });
+
+    resetDemoBtn.addEventListener('click', () => {
+      resetDemoState();
+    });
+
+    playAgainBtn.addEventListener('click', () => {
+      showScreen('entry');
+      resetDemoState();
+    });
+
+    goToStartBtn.addEventListener('click', () => {
+      resetDemoState();
+      showScreen('start');
+    });
+
+    function showScreenOnLoad() {
+      renderRecordList();
+      renderTables();
+      updateRoundUI();
+      updateScores();
+      if (entryMessage) {
+        entryMessage.textContent = '';
+      }
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && document.activeElement?.form === document.getElementById('entryForm')) {
+        event.preventDefault();
+        addRecordBtn.click();
+      }
+    });
+
+    showScreenOnLoad();
+  </script>
+</body>
+</html>
